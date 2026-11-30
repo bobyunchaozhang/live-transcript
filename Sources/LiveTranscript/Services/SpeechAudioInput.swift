@@ -6,6 +6,7 @@ import Foundation
 final class SpeechAudioInput: @unchecked Sendable {
     private let source: TranscriptSource
     private let continuation: AsyncStream<SpeechAudioChunk>.Continuation
+    private let wave: StereoWave?
     private let converter: TimedAudioConverter
     private let origin: CMTime
     private var failed = false
@@ -14,8 +15,9 @@ final class SpeechAudioInput: @unchecked Sendable {
         source: TranscriptSource,
         format: AVAudioFormat,
         origin: CMTime,
-        continuation: AsyncStream<SpeechAudioChunk>.Continuation
+        continuation: AsyncStream<SpeechAudioChunk>.Continuation, wave: StereoWave? = nil
     ) {
+        self.wave = wave
         self.source = source
         self.continuation = continuation
         self.origin = origin
@@ -43,6 +45,7 @@ final class SpeechAudioInput: @unchecked Sendable {
             source: source, startSample: startSample.value,
             samples: Array(UnsafeBufferPointer(start: samples, count: Int(buffer.frameLength)))
         )
+        try wave?.append(chunk)
         if case .dropped = continuation.yield(chunk) {
             throw CaptureError.audioBacklog
         }

@@ -4,6 +4,8 @@
 
 ## 安装与使用
 
+本分支另提供「会听面试录音」，用于从本地 HTML 选择场次、配对和控制录音。它按场次保存双声道 WAV 与带时间的 Markdown。可用两个虚构场次在自己的 Mac 试用，再将录音控件嵌入现有页面。[本地 HTML 面试接入说明](examples/local-interview/README.md)
+
 **[下载 macOS 安装包](https://github.com/bobyunchaozhang/live-transcript/releases/latest)**。在发布页的 Assets 中按芯片选择 ZIP。
 
 - **Apple 芯片（M 系列）**选择 `-macos-arm64.zip`。

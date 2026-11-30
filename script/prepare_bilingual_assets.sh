@@ -37,8 +37,8 @@ tar -xf "$CACHE/model.tar.bz2" -C "$STAGING"
 ASSETS="$STAGING/assets"
 mkdir -p "$ASSETS/Frameworks" "$ASSETS/Resources/BilingualSpeech"
 for library in libonnxruntime.dylib libsherpa-onnx-c-api.dylib; do
-    /usr/bin/lipo -verify_arch arm64 "$STAGING/$RUNTIME/lib/$library"
-    /usr/bin/lipo -verify_arch x86_64 "$STAGING/$RUNTIME/lib/$library"
+    /usr/bin/lipo "$STAGING/$RUNTIME/lib/$library" -verify_arch arm64
+    /usr/bin/lipo "$STAGING/$RUNTIME/lib/$library" -verify_arch x86_64
     cp "$STAGING/$RUNTIME/lib/$library" "$ASSETS/Frameworks/$library"
     /usr/bin/codesign --force --sign - "$ASSETS/Frameworks/$library"
 done

@@ -1,3 +1,4 @@
+#if !INTERVIEW_APP
 import AppKit
 import SwiftUI
 
@@ -49,3 +50,4 @@ final class LiveTranscriptDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 }
+#endif

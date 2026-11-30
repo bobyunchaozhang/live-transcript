@@ -72,3 +72,38 @@ private func samples(in file: URL) throws -> [Float] {
     let data = try #require(buffer.floatChannelData?.pointee)
     return Array(UnsafeBufferPointer(start: data, count: Int(buffer.frameLength)))
 }
+
+@Test(.enabled(if: runtimeFixtureAvailable, "Requires the bundled model and synthetic bilingual WAVs"))
+func recognizesASoftLocalSpeakerDuringLouderPlayback() throws {
+    let root = URL(fileURLWithPath: try #require(environment["HUITING_ASR_TEST_ASSETS"]))
+    let waves = URL(fileURLWithPath: try #require(environment["HUITING_ASR_TEST_WAVS"]))
+    let chinese = try samples(in: waves.appending(path: "mandarin.wav"))
+    let english = try samples(in: waves.appending(path: "english.wav"))
+    let length = max(chinese.count, english.count) + 8_000
+    let far = (0..<length).map { i in i < english.count ? english[i] * 0.8 : 0 }
+    let leak = (0..<length).map { i in i >= 480 ? far[i - 480] * 0.1 : 0 }
+    let decoder = try BilingualDecoder(assets: SpeechAssets(root: root))
+
+    for doubleTalk in [false, true] {
+        var transcript = Transcript()
+        for start in stride(from: 0, to: length, by: 800) {
+            let r = start..<min(length, start + 800)
+            let near = r.map { i in
+                let voice: Float = doubleTalk && i < chinese.count ? chinese[i] * 0.12 : 0
+                return voice + leak[i] * (doubleTalk ? 0.12 : 1)
+            }
+            for chunk in [SpeechAudioChunk(source: .application, startSample: Int64(start), samples: Array(far[r])),
+                          SpeechAudioChunk(source: .microphone, startSample: Int64(start), samples: near)] {
+                for update in try decoder.consume(chunk) { transcript.apply(update) }
+            }
+        }
+        for update in try decoder.finish() { transcript.apply(update) }
+        let heard = transcript.lines.filter { $0.source == .microphone }
+        #expect(transcript.lines.contains { $0.source == .application && $0.text.lowercased().contains("release is ready") })
+        if doubleTalk {
+            #expect(heard.contains { !$0.possiblePlayback && $0.text.contains("下午三点开会") })
+        } else {
+            #expect(heard.isEmpty)
+        }
+    }
+}

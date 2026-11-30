@@ -5,7 +5,8 @@ import Foundation
 /// One uninterrupted capture interval. Pausing finishes this interval and releases both inputs.
 @MainActor
 struct LiveAudioRun {
-    private let capture: AudioCaptureSession
+    private let wave: StereoWave?
+    private let capture: any AudioCaptureInput
     private let echoRemoval: PlaybackEchoRemoval
     private let microphone: SpeechAudioInput
     private let application: SpeechAudioInput
@@ -16,6 +17,8 @@ struct LiveAudioRun {
         decoder: BilingualDecoder,
         origin: CMTime,
         microphoneID: String?,
+        waveURL: URL? = nil,
+        capture: any AudioCaptureInput = AudioCaptureSession(),
         onUpdate: @escaping @Sendable (TranscriptUpdate) async -> Void,
         onError: @escaping @Sendable (any Error) -> Void
     ) async throws -> LiveAudioRun {
@@ -23,12 +26,12 @@ struct LiveAudioRun {
             standardFormatWithSampleRate: Double(BilingualDecoder.sampleRate), channels: 1
         ) else { throw CaptureError.audioFormat }
 
-        let capture = AudioCaptureSession()
         let runOffset = (CMClock.hostTimeClock.time - origin).seconds
         let runStartedAt = Date()
         let (sequence, input) = AsyncStream<SpeechAudioChunk>.makeStream(bufferingPolicy: .bufferingNewest(512))
-        let microphone = SpeechAudioInput(source: .microphone, format: format, origin: origin, continuation: input)
-        let application = SpeechAudioInput(source: .application, format: format, origin: origin, continuation: input)
+        let wave = try waveURL.map { try StereoWave(url: $0, origin: Int64((runOffset * 16_000).rounded())) }
+        let microphone = SpeechAudioInput(source: .microphone, format: format, origin: origin, continuation: input, wave: wave)
+        let application = SpeechAudioInput(source: .application, format: format, origin: origin, continuation: input, wave: wave)
         let echoRemoval = try PlaybackEchoRemoval(origin: origin, emit: microphone.append)
         let publish: @Sendable (TranscriptUpdate) async -> Void = { result in
             var update = result
@@ -68,7 +71,7 @@ struct LiveAudioRun {
             )
             try Task.checkCancellation()
             return LiveAudioRun(
-                capture: capture, echoRemoval: echoRemoval,
+                wave: wave, capture: capture, echoRemoval: echoRemoval,
                 microphone: microphone, application: application, input: input, worker: worker
             )
         } catch {
@@ -76,6 +79,7 @@ struct LiveAudioRun {
             worker.cancel()
             input.finish()
             _ = await worker.result
+            try wave?.finish()
             throw error
         }
     }
@@ -90,7 +94,10 @@ struct LiveAudioRun {
         let microphoneResult = Result { try microphone.finish() }
         let applicationResult = Result { try application.finish() }
         input.finish()
-        try await worker.value
+        let waveResult = Result { try wave?.finish() }
+        let workerResult = await worker.result
+        try waveResult.get()
+        try workerResult.get()
         try echoResult.get()
         try microphoneResult.get()
         try applicationResult.get()

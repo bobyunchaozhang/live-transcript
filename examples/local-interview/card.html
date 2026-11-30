@@ -1,0 +1,17 @@
+<article class="recorder" data-rec-owner="{owner}" data-rec-ticket="{ticket}">
+  <h2>{name}</h2>
+  <p><time>{start}</time> 至 <time>{end}</time></p>
+  <div class="actions">
+    <button type="button" data-rec="native">在会听中打开本场</button>
+    <button type="button" data-rec="pair">连接会听</button>
+    <button type="button" data-rec="start" hidden>开始录音</button>
+    <button type="button" data-rec="pause" hidden>暂停</button>
+    <button type="button" data-rec="resume" hidden>继续</button>
+    <button type="button" data-rec="stop" hidden>停止并保存</button>
+    <button type="button" data-rec="arm" hidden>预约自动录音</button>
+    <button type="button" data-rec="disarm" hidden>取消预约</button>
+  </div>
+  <p data-rec-status role="status">录制前请取得双方同意。</p>
+  <p data-rec-booking hidden></p>
+  <div data-rec-results></div>
+</article>
