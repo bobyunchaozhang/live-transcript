@@ -41,6 +41,7 @@ final class BilingualDecoder: @unchecked Sendable {
     private let microphone = Track()
     private let application = Track()
     private let jsonDecoder = JSONDecoder()
+    private var playbackLeak = PlaybackLeakEvidence()
 
     init(assets: SpeechAssets = SpeechAssets()) throws {
         try assets.validate()
@@ -63,6 +64,7 @@ final class BilingualDecoder: @unchecked Sendable {
     }
 
     func consume(_ chunk: SpeechAudioChunk) throws -> [TranscriptUpdate] {
+        playbackLeak.append(chunk)
         let track = chunk.source == .microphone ? microphone : application
         var changes: [TranscriptUpdate] = []
         var gap = chunk.startSample - (track.nextSample ?? chunk.startSample)
@@ -100,6 +102,7 @@ final class BilingualDecoder: @unchecked Sendable {
     }
 
     func finish() throws -> [TranscriptUpdate] {
+        defer { playbackLeak = PlaybackLeakEvidence() }
         let near = Result { try finish(microphone, source: .microphone) }
         let far = Result { try finish(application, source: .application) }
         return try [near.get(), far.get()].compactMap { $0 }
@@ -129,9 +132,11 @@ final class BilingualDecoder: @unchecked Sendable {
         track.lastText = result.text
         let start = Double(track.origin) / Double(Self.sampleRate) + result.startTime
         let timing = result.characterTiming(startedAt: start)
+        let decision = source == .microphone ? playbackLeak.decision(for: timing) : .keep
         return TranscriptUpdate(
             source: source, offset: timing.first?.start ?? start,
-            text: result.text, isFinal: final, timing: timing
+            text: decision == .omit ? "" : result.text, isFinal: final, timing: timing,
+            possiblePlayback: decision == .review
         )
     }
 }

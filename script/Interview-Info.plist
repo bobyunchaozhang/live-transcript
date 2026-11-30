@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>zh_CN</string>
+	<key>CFBundleDisplayName</key>
+	<string>会听面试录音</string>
+	<key>CFBundleName</key>
+	<string>会听面试录音</string>
+	<key>CFBundleExecutable</key>
+	<string>LiveTranscript</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.huiting.InterviewRecorder</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.2.1</string>
+	<key>CFBundleVersion</key>
+	<string>7</string>
+	<key>CFBundleIconFile</key>
+	<string>VoiceInputAppIcon.icns</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>录制本场本机麦克风，并在本机生成 WAV 与文字稿。</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>录制本场应用播放的声音，并在本机生成 WAV 与文字稿。</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>local.huiting.interview-slot</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>huiting-interview</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

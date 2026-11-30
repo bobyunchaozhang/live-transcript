@@ -66,13 +66,18 @@ struct ConversationToolbar: View {
     }
 
     private func copyTranscript() {
-        let text = lines.map { "[\($0.timestamp)] \($0.source.title)：\($0.text)" }.joined(separator: "\n")
+        let sections = TranscriptPresentation.sections(for: lines)
+        let format: (TranscriptLine) -> String = { "[\($0.timestamp)] \($0.sourceTitle)：\($0.text)" }
+        var text = sections.dialogue.map(format).joined(separator: "\n")
+        if !sections.review.isEmpty {
+            text += "\n\n" + TranscriptPresentation.reviewHeading + "\n" + sections.review.map(format).joined(separator: "\n")
+        }
         NSPasteboard.general.clearContents()
         copied = NSPasteboard.general.setString(text, forType: .string)
     }
 }
 
-private struct MicrophoneMenu: View {
+struct MicrophoneMenu: View {
     let model: RecorderModel
 
     var body: some View {

@@ -163,7 +163,7 @@ import Testing
 }
 
 @MainActor
-private final class TestRecordingSession: RecordingSession {
+final class TestRecordingSession: RecordingSession {
     let markdown: MarkdownOutput
     var failNextStart = false
     private(set) var capturing = false

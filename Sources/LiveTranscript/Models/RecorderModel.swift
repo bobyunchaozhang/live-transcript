@@ -46,7 +46,8 @@ final class RecorderModel {
 
     typealias PrepareSession = @MainActor (@escaping @MainActor (String) -> Void) async throws -> any RecordingSession
 
-    private(set) var phase: Phase = .idle
+    var onPhaseChange: ((Phase) -> Void)?
+    private(set) var phase: Phase = .idle { didSet { onPhaseChange?(phase) } }
     private(set) var detail = ""
     private(set) var fileURL: URL?
     private(set) var issue: String?
@@ -177,7 +178,7 @@ final class RecorderModel {
                 fileURL = live.markdown.url
                 await completeStart(live)
             } catch {
-                if let opened { try? FileManager.default.removeItem(at: opened.markdown.url) }
+                if let opened, !opened.markdown.isInterview { try? FileManager.default.removeItem(at: opened.markdown.url) }
                 record(error)
                 incoming = nil
                 runID = nil

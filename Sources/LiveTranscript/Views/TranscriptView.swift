@@ -5,7 +5,8 @@ struct TranscriptView: View {
     let lines: [TranscriptLine]
 
     var body: some View {
-        let rows = TranscriptPresentation.rows(for: lines)
+        let sections = TranscriptPresentation.sections(for: lines)
+        let rows = TranscriptPresentation.rows(for: sections.dialogue)
         let newest = rows.last?.id
 
         GeometryReader { geometry in
@@ -21,6 +22,20 @@ struct TranscriptView: View {
                         .frame(maxWidth: .infinity, alignment: local ? .trailing : .leading)
                         .padding(.top, row.startsSource ? 13 : 6)
                         .transition(.opacity)
+                    }
+                    if !sections.review.isEmpty {
+                        DisclosureGroup("\(TranscriptPresentation.reviewHeading) · \(sections.review.count)") {
+                            ForEach(sections.review) { line in
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(line.timestamp).monospacedDigit().foregroundStyle(.secondary)
+                                    Text(line.text).textSelection(.enabled)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 3)
+                            }
+                        }
+                        .font(.callout)
+                        .padding(.top, 12)
                     }
                 }
                 .padding(.horizontal, 15)
@@ -49,7 +64,7 @@ private struct TranscriptBubble: View {
         VStack(alignment: local ? .trailing : .leading, spacing: 4) {
             HStack(spacing: 7) {
                 if row.startsSource {
-                    Text(line.source.title)
+                    Text(line.sourceTitle)
                         .fontWeight(.semibold)
                         .foregroundStyle(local ? palette.microphoneLabel : palette.applicationLabel)
                 }
@@ -77,7 +92,7 @@ private struct TranscriptBubble: View {
                     )
                     .fill(local ? palette.microphone : palette.application)
                 }
-                .accessibilityLabel("\(line.source.title)，\(line.timestamp)，\(line.text)")
+                .accessibilityLabel("\(line.sourceTitle)，\(line.timestamp)，\(line.text)")
                 .accessibilityValue(line.isFinal ? "" : "待定稿")
         }
         .frame(maxWidth: width, alignment: local ? .trailing : .leading)

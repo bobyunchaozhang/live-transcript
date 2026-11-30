@@ -2,8 +2,17 @@ import AVFoundation
 import CoreMedia
 import Foundation
 
+protocol AudioCaptureInput: Sendable {
+    func start(microphoneID: String?,
+               receiveMicrophone: @escaping @Sendable (AVAudioPCMBuffer, CMTime) -> Void,
+               receiveApplication: @escaping @Sendable (AVAudioPCMBuffer, CMTime) -> Void,
+               onError: @escaping @Sendable (any Error) -> Void) async throws
+    func selectMicrophone(_ id: String?, completion: @escaping @Sendable (Result<Void, any Error>) -> Void)
+    func stop() async
+}
+
 /// Control operations and callback processing use separate serial queues.
-final class AudioCaptureSession: @unchecked Sendable {
+final class AudioCaptureSession: AudioCaptureInput, @unchecked Sendable {
     private let controlQueue = DispatchQueue(label: "live-transcript.capture-control", qos: .userInitiated)
     private let processingQueue = DispatchQueue(label: "live-transcript.capture-processing", qos: .userInitiated)
     private lazy var systemAudio = SystemAudioCapture(processingQueue: processingQueue)

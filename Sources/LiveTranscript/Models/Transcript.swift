@@ -20,6 +20,7 @@ struct TranscriptUpdate: Sendable {
     let isFinal: Bool
     var timing: [TimedTranscriptCharacter] = []
     var recordedAt: Date?
+    var possiblePlayback = false
 }
 
 struct TranscriptLine: Identifiable, Equatable, Sendable {
@@ -31,6 +32,8 @@ struct TranscriptLine: Identifiable, Equatable, Sendable {
     let text: String
     let isFinal: Bool
 
+    var possiblePlayback = false
+    var sourceTitle: String { possiblePlayback ? "麦克风轨（疑似串音，待核对）" : source.title }
     var timestamp: String { BeijingTime.clock(recordedAt) }
 }
 
@@ -83,7 +86,7 @@ struct Transcript {
             offset: offset,
             recordedAt: update.recordedAt ?? startedAt.addingTimeInterval(offset),
             text: text,
-            isFinal: update.isFinal
+            isFinal: update.isFinal, possiblePlayback: update.possiblePlayback
         )
         if draft == nil { nextArrival += 1 }
 
@@ -106,7 +109,7 @@ struct Transcript {
         return TranscriptLine(
             id: line.id, arrival: line.arrival, source: line.source, offset: offset,
             recordedAt: line.recordedAt.addingTimeInterval(offset - line.offset),
-            text: Self.format(cleaned.text), isFinal: line.isFinal
+              text: Self.format(cleaned.text), isFinal: line.isFinal, possiblePlayback: line.possiblePlayback
         )
     }
 
